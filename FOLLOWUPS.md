@@ -82,6 +82,11 @@ Friday are for re-runs and recording. Strike items through as they close.
       `ProfileSupervisorForm=True` (the 0.37 latch, healthy), and its pin wasn't moved, which blocked the next two
       runs: pins now move at 3c/4b, verify-install prints known-healthy conditions as `info` (13fae84, e43c1d0).
       Notes: ~/projects/scratch/kcna26-upgrade-0.41.0.notes.md.
+- [x] ~~kube-agents 0.48.0~~ on 2026-12-03: staging 0.42.0 → 0.48.0, prod 0.41.0 → 0.48.0. Plans: staging 2/1/0;
+      prod 3/2/1 (the drift sink's publisher binding replaced with the same member, its project read deferred
+      behind the Recommender API enable). Rehearsals: staging PR 3:09, healthy 3:50; prod PR 2:15, healthy 2:39.
+      rehearse.sh now reads the console over a fresh port-forward; SlackConnected and ForgeConnected are info lines.
+      Notes: ~/projects/scratch/kcna26-upgrade-0.48.0.notes.md.
 - [ ] `tools/clear_channel.py --keep audit` keeps every daily audit card and any drift alert whose text
       says "audit" (37 kept on 2026-11-20): keep only the newest card per audit stream.
 - [ ] File the upstream kube-agents issues below once Gari agrees.
