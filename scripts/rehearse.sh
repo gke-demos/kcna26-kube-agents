@@ -20,6 +20,7 @@ readonly ROLLOUT_TIMEOUT="300s"
 readonly STAGING_HUB="kube-agents-stg"
 readonly STAGING_PORT=18085
 readonly CONSOLE_HEADER="X-Fleet-Scope: 1"
+readonly PORT_FORWARD_SETTLE_SECONDS=5
 
 target_env="${1:-}"
 target="${2:-$DEFAULT_TARGET}"
@@ -48,12 +49,18 @@ secs() { date -u -d "$1" +%s; }
 pf_pid=""
 cleanup() { [[ -z "$pf_pid" ]] || kill "$pf_pid" 2>/dev/null || true; }
 trap cleanup EXIT
+# A port-forward left idle through the wait for the PR drops (0.48.0 run), so the
+# events are read over a fresh one.
+port_forward() {
+  cleanup
+  kubectl --context "$STAGING_HUB" -n fleet-scope port-forward svc/fleet-scope "$STAGING_PORT:80" >/dev/null 2>&1 &
+  pf_pid=$!
+  sleep "$PORT_FORWARD_SETTLE_SECONDS"
+}
 
 pressed="$(now)"
 if [[ "$target_env" == staging ]]; then
-  kubectl --context "$STAGING_HUB" -n fleet-scope port-forward svc/fleet-scope "$STAGING_PORT:80" >/dev/null 2>&1 &
-  pf_pid=$!
-  sleep 5
+  port_forward
   pressed="$(now)"
   curl -sf -X POST "http://localhost:$STAGING_PORT/api/actions/trigger-badimage" \
     -H "$CONSOLE_HEADER" -H "Origin: http://localhost:$STAGING_PORT" -H 'Content-Type: application/json' \
@@ -93,5 +100,6 @@ echo "merged $merged; healthy $healthy: $(($(secs "$healthy") - $(secs "$pressed
 
 if [[ "$target_env" == staging ]]; then
   echo "--- the console's events"
+  port_forward
   node "$REPO_ROOT/tools/console_events.mjs" "ws://localhost:$STAGING_PORT/api/stream" "$pressed"
 fi
