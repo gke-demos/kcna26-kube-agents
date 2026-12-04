@@ -101,6 +101,14 @@ Friday are for re-runs and recording. Strike items through as they close.
       behind the Recommender API enable). Rehearsals: staging PR 3:09, healthy 3:50; prod PR 2:15, healthy 2:39.
       rehearse.sh now reads the console over a fresh port-forward; SlackConnected and ForgeConnected are info lines.
       Notes: ~/projects/scratch/kcna26-upgrade-0.48.0.notes.md.
+- [x] ~~kube-agents 0.49.0~~ on 2026-12-04: plans 0/1/0 on both. Rehearsals: staging PR 3:16, healthy 3:43; prod
+      PR 5:52, healthy 6:09 (four drift cards from the apply arrived just before the press). Prod's 4e `reset.sh`
+      ran 17 s before the `baseline` tag moved to #32's commit, so it reverted #32 (re-added boutique-prod's
+      `frontend-external`, bank-prod's frontend back to LoadBalancer); a second `reset.sh` restored it.
+      Notes: ~/projects/scratch/kcna26-upgrade-0.49.0.notes.md.
+- [ ] `scripts/reset.sh` restores whatever `baseline` names when it runs. Have it refuse when `main` carries
+      commits newer than the tag that are not incident triggers or agent fixes, so a change about to become the
+      baseline is not reverted.
 - [ ] `tools/clear_channel.py --keep audit` keeps every daily audit card and any drift alert whose text
       says "audit" (37 kept on 2026-11-20): keep only the newest card per audit stream.
 - [ ] File the upstream kube-agents issues below once Gari agrees.
