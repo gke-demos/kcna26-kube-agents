@@ -115,6 +115,34 @@ The bus runs one NATS server; since 0.34 `busReplicas` can migrate it to three, 
 
 **Upgrading** (staging first, then prod), with the verification and the whole-demo check: [`UPGRADING.md`](UPGRADING.md). Scheduled audits slow to weekly after 7 days with no chat message to the agent and stop after 14 (kube-agents 0.26+); before a show, re-run them by hand (section 2).
 
+### Patched Online Boutique images (CVE-2026-111497)
+
+`adservice`, `currencyservice` and `paymentservice` move to images built here, not upstream's: the
+upstream v0.10.7 image with Alpine `brotli-libs` upgraded from 1.2.0-r1 to 1.2.1-r0 or later. Not
+built or rolled out yet as of 2026-12-04 (FOLLOWUPS).
+Upstream has no fixed release yet
+([microservices-demo#3613](https://github.com/GoogleCloudPlatform/microservices-demo/issues/3613)).
+What, why and removal: [`README.md`](README.md#patched-online-boutique-images).
+
+Rolling out a build, staging first:
+
+1. `scripts/boutique-images.sh build` (needs docker; `build --cloud-build` needs the Cloud Build
+   API in kcna-2026-demos). It refuses to push an image that still reports brotli below 1.2.1-r0,
+   and refuses a `TAG` that already exists. Commit the `tools/patched_images.txt` it writes.
+2. Both clusters' nodes must be able to pull from `kcna-2026-demos/fleet-scope`. `boutique-prod`'s
+   node account reads every repository in its project. `boutique-stg`'s
+   (`kcna26-stg-nodes@gke-demos-345619`) was granted `roles/artifactregistry.reader` on that one
+   repository by hand on 2026-12-04; it is not in `terraform/staging` yet (FOLLOWUPS).
+3. Staging: `python3 -I tools/patch_images.py <kcna26-fleet-gitops-staging checkout>`, open a PR,
+   merge it, and check the three Deployments roll out and stay Ready on `boutique-stg`. Then move
+   that repo's `baseline` tag to the merge commit.
+4. Prod: the same on `kcna26-fleet-gitops`, outside show hours. Move its `baseline` tag in the same
+   sitting: until the tag moves, `scripts/preflight.sh` reports `clusters/` off baseline and any
+   reset puts the upstream images back.
+5. Confirm the finding clears: the three Deployments' pods report the patched digests
+   (`kubectl --context <cluster> -n online-boutique get pods -o jsonpath='{..imageID}'`), and the
+   scanner drops CVE-2026-111497 for them on its next scan.
+
 ## 2. Pre-stage the audits
 
 The night before each show day (they also run on their own schedule, but the cost audit is weekly):

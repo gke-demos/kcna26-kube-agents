@@ -120,7 +120,9 @@ const (
 	nameLineRegexFmt  = `(?m)^  name: %s$`
 	settingRegexFmt   = `(\n\s+%s: )\S+`
 	// imageRegexFmt matches "/<name>:<tag>" ending the tag, so v0.10.7 does
-	// not match the v0.10.70 it is turned into.
+	// not match the v0.10.70 it is turned into, nor a patched image's
+	// v0.10.7-brotliN@sha256:… (tools/patch_images.py): pinned by digest, that
+	// would still pull under a new tag, so no patched service is a target.
 	imageRegexFmt = `/%s:%s([^\w.-]|$)`
 
 	pathContents   = "/repos/%s/contents/%s"

@@ -29,9 +29,20 @@ Friday are for re-runs and recording. Strike items through as they close.
 
 - [ ] Publish the console's OAuth app (Google Auth Platform → Audience → Publish app) so google.com
       and event.goog accounts can sign in.
+- [ ] Patched Online Boutique images (CVE-2026-111497, README "Patched Online Boutique images"):
+      build and push them (`scripts/boutique-images.sh build`; no docker on the build host and
+      Cloud Build is off in kcna-2026-demos, so nothing is pushed yet), commit
+      `tools/patched_images.txt`, then roll out staging, then prod, moving each fleet repo's
+      `baseline` tag (RUNBOOK §1).
 
 ## Claude
 
+- [ ] Remove the patched-image override once upstream ships a fixed Online Boutique release
+      ([microservices-demo#3613](https://github.com/GoogleCloudPlatform/microservices-demo/issues/3613)):
+      bump `BOUTIQUE_TAG`, delete `images/boutique-patched/`, `scripts/boutique-images.sh`,
+      `tools/patch_images.py` and `tools/patched_images.txt`, rebuild both baselines.
+- [ ] Put `boutique-stg`'s pull access to `kcna-2026-demos/fleet-scope` in `terraform/staging`
+      (granted by hand on 2026-12-04, beside the console's binding in `console.tf`).
 - [ ] Run the compliance and obtainability audits; check they open fix PRs for the
       `cluster-admin` binding and the `frontend` PDB.
 - [ ] Clear `#platform-ops` (`tools/clear_channel.py --keep audit`) and keep the agent board idle.

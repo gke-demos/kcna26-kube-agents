@@ -16,7 +16,10 @@ readonly UPSTREAM_TAG="v0.10.7"
 # Looks like a plausible next patch; the registry has no such tag.
 readonly MISSING_TAG="v0.10.70"
 # The tag must end at UPSTREAM_TAG, so v0.10.7 does not also match v0.10.70
-# (a second press would otherwise push v0.10.700).
+# (a second press would otherwise push v0.10.700). It also keeps this off the
+# patched images (tools/patch_images.py), whose tag is v0.10.7-brotliN and
+# which are pinned by digest: a new tag there would still pull. None of them
+# is a target.
 readonly TAG_END="([^[:alnum:]._-]|$)"
 
 target="${1:-$DEFAULT_TARGET}"
