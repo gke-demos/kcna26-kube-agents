@@ -1,0 +1,5 @@
+# Written by scripts/boutique-images.sh; applied by tools/patch_images.py.
+# <service> <patched image, pinned by digest>
+adservice us-central1-docker.pkg.dev/kcna-2026-demos/fleet-scope/adservice:v0.10.7-brotli1@sha256:de76ef69779da5238c1a7ef40a8727d42d011c193b3920db13c48c85e0aefc3a
+currencyservice us-central1-docker.pkg.dev/kcna-2026-demos/fleet-scope/currencyservice:v0.10.7-brotli1@sha256:27b7e7373e7c7a2b82d5a6934edb5f034a88cf36b7c48c95c044f5dbcf151a02
+paymentservice us-central1-docker.pkg.dev/kcna-2026-demos/fleet-scope/paymentservice:v0.10.7-brotli1@sha256:01f0d12b52f67c5ecf5ff83db8fd3546e65fcf3a86fa35c1cb63f6f8614d7c92

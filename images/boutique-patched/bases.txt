@@ -1,0 +1,10 @@
+# The Online Boutique v0.10.7 images that carry Alpine brotli-libs 1.2.0-r1
+# (CVE-2026-111497), pinned by digest. Checked 2026-12-04 across all eleven
+# v0.10.7 images: the other three Alpine images (emailservice, loadgenerator,
+# recommendationservice) install no brotli package, and the rest are Debian or
+# Ubuntu.
+#
+# <service> <upstream image digest>
+adservice sha256:7b26b5ea1a6472ca62b3c20c6f6ac12dd1fbcf18ba596a2c174982bcccdfc0c8
+currencyservice sha256:c581681bbf9abec8563e520aac3f3dbe3e7498853b6eb263193bc80c87e42f74
+paymentservice sha256:e1ff27c553f7e0c31f4a10f1950ec0ee34cd41d77dd819b1fcfa139273891602

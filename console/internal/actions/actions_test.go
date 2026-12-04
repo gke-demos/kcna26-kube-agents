@@ -457,6 +457,81 @@ func TestTriggerBadImage(t *testing.T) {
 	}
 }
 
+// currencyservice runs a patched image (tools/patch_images.py): another
+// registry, a suffixed tag and a digest. The OOM trigger must still squeeze it
+// and leave that reference alone.
+func TestTriggerOOMOnPatchedImage(t *testing.T) {
+	const (
+		path  = "clusters/boutique-prod/namespaces/online-boutique/currencyservice.yaml"
+		image = "        image: us-central1-docker.pkg.dev/kcna-2026-demos/fleet-scope/currencyservice:v0.10.7-brotli1@sha256:"
+	)
+	f, r := newFake(t)
+	before := readFixture(t, "currencyservice.yaml")
+	if strings.Count(before, image) != 1 {
+		t.Fatalf("fixture does not carry the patched image reference")
+	}
+	f.files[path] = before
+	if _, _, err := r.do(context.Background(), "trigger-oom", "currencyservice", by); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.puts) != 1 || f.puts[0].path != path {
+		t.Fatalf("puts = %+v", f.puts)
+	}
+	got, want := docs(f.puts[0].content), docs(before)
+	if n := strings.Count(got[0], "memory: 20Mi"); n != 2 {
+		t.Errorf("Deployment has %d memory: 20Mi lines, want 2", n)
+	}
+	lines := func(s string) []string {
+		var out []string
+		for _, l := range strings.Split(s, "\n") {
+			if !strings.Contains(l, "memory: ") {
+				out = append(out, l)
+			}
+		}
+		return out
+	}
+	if strings.Join(lines(got[0]), "\n") != strings.Join(lines(want[0]), "\n") {
+		t.Error("Deployment changed beyond its memory values")
+	}
+	for i := 1; i < len(got); i++ {
+		if got[i] != want[i] {
+			t.Errorf("doc %d changed", i)
+		}
+	}
+}
+
+// The bad-image trigger rewrites an image only when its tag is exactly the
+// upstream one. A patched image's tag starts with it (v0.10.7-brotli1), and
+// rewriting that would leave "v0.10.70-brotli1@sha256:…", which still pulls
+// by digest: no incident. It must refuse instead.
+func TestRetagRefusesPatchedImage(t *testing.T) {
+	text := readFixture(t, "currencyservice.yaml")
+	if out, err := retag(text, "currencyservice", upstreamTag, missingTag); err == nil ||
+		!strings.Contains(err.Error(), "not at v0.10.7") {
+		t.Errorf("retag of a patched image: err = %v, out changed = %v", err, out != text)
+	}
+	// So no bad-image target may be a patched service
+	// (images/boutique-patched/bases.txt lists them).
+	bases, err := os.ReadFile("../../../images/boutique-patched/bases.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	patched := map[string]bool{}
+	for _, line := range strings.Split(string(bases), "\n") {
+		if fields := strings.Fields(line); len(fields) == 2 && !strings.HasPrefix(line, "#") {
+			patched[fields[0]] = true
+		}
+	}
+	if !patched["currencyservice"] {
+		t.Fatalf("bases.txt not read as expected: %v", patched)
+	}
+	for _, target := range badImageTargets {
+		if patched[target] {
+			t.Errorf("bad-image target %s runs a patched image: the trigger would refuse it", target)
+		}
+	}
+}
+
 func TestTriggerUnschedulable(t *testing.T) {
 	f, r := newFake(t)
 	before := f.files[fePath]
