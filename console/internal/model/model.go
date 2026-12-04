@@ -237,7 +237,7 @@ type Features struct {
 	// Actions is true when the caller may press the trigger and reset
 	// buttons (per request: the IAP identity is on the writers list).
 	Actions bool `json:"actions"`
-	// Links the header shows: the Slack channel, the fleet repo, storefronts.
+	// Links the header shows: the Slack channel, the fleet repo.
 	Links []Link `json:"links,omitempty"`
 }
 

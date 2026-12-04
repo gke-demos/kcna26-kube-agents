@@ -16,7 +16,7 @@ readonly IDENTITY="garisingh@google.com"
 readonly BIN="/tmp/fleet-scope-video"
 readonly TOKEN_FILE="/tmp/fleet-scope-video-gh-token"
 readonly SLACK_TOKEN_FILE="$HOME/.kcna26/slack-bot-token"
-readonly LINKS="Slack #platform-ops=https://kubeagentsdemo.slack.com/archives/C0CEZ07K39N,Fleet repo=https://github.com/gke-demos/kcna26-fleet-gitops,Online Boutique=http://35.253.85.127,Bank of Anthos=http://34.30.225.161"
+readonly LINKS="Slack #platform-ops=https://kubeagentsdemo.slack.com/archives/C0CEZ07K39N,Fleet repo=https://github.com/gke-demos/kcna26-fleet-gitops"
 
 gh auth token >"$TOKEN_FILE"
 trap 'rm -f "$TOKEN_FILE"' EXIT

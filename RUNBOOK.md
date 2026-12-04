@@ -144,6 +144,26 @@ Rolling out a build, staging first:
    (`kubectl --context <cluster> -n online-boutique get pods -o jsonpath='{..imageID}'`), and the
    scanner drops CVE-2026-111497 for them on its next scan.
 
+### Demo frontends (ClusterIP only)
+
+Neither storefront UI is shown in the demo, so both apps stay off the public internet:
+`tools/clusterip_frontends.py` removes Online Boutique's `frontend-external` LoadBalancer Service
+and changes Bank of Anthos's `frontend` Service to `ClusterIP` (port 80). Both load generators talk
+to `frontend:80` inside the cluster.
+
+To inspect a UI locally without exposing it:
+
+```bash
+# Online Boutique (prod or staging)
+kubectl --context boutique-prod -n online-boutique port-forward svc/frontend 8080:80
+kubectl --context boutique-stg -n online-boutique port-forward svc/frontend 8080:80
+
+# Bank of Anthos (prod)
+kubectl --context bank-prod -n bank-of-anthos port-forward svc/frontend 8081:80
+```
+
+Then open `http://localhost:8080` or `http://localhost:8081`.
+
 ## 2. Pre-stage the audits
 
 The night before each show day (they also run on their own schedule, but the cost audit is weekly):
@@ -170,7 +190,7 @@ Do not merge them; they are what the talk shows.
 - [ ] Do nothing by hand on any cluster from here on: every manual change raises a drift alert.
 - [ ] Booth mode off (`scripts/console.sh booth off`): on stage, a person merges the fix.
 - [ ] Browser tabs: the compliance audit issue, the `cluster-admin` fix PR, the fleet repo's PR
-      list, the Online Boutique storefront.
+      list.
 - [ ] Terminal: large font, in this repo, `scripts/trigger-oom.sh` typed but not run.
 - [ ] Backup clips loaded and tested in the slide deck (one per live segment).
 - [ ] Phone hotspot on and joined once.
@@ -186,7 +206,7 @@ Do not merge them; they are what the talk shows.
 | 1:30  | Slack: the audit card. Open the compliance issue, then the `cluster-admin` fix PR.                                                                         | It audited the fleet overnight, filed one ledger issue per audit, and opened fixes for the criticals. |
 | 3:00  | Ask prompt 1.                                                                                                                                            | Ask it about its own findings.                                                                  |
 | 4:30  | The alert has landed and the triage report is in its thread. Read the diagnosis and click the recommended (highlighted) option button. The "PR opened" card appears; open the diff. | Diagnosis came from the Cluster Agent on boutique-prod, which is read-only. The fix is a PR.   |
-| 6:30  | Merge the PR. Show the pod go Ready (storefront or `kubectl get pods -w`).                                                                                | A human merged it, Config Sync applied it. That's the only way anything changes.               |
+| 6:30  | Merge the PR. Show the pod go Ready (console or `kubectl get pods -w`).                                                                                   | A human merged it, Config Sync applied it. That's the only way anything changes.               |
 | 8:00  | Ask prompt 2.                                                                                                                                            | Ad-hoc questions across the fleet.                                                             |
 | 10:00 | Slide: how it's built.                                                                                                                                   | See `slides/architecture.md`.                                                                   |
 | 11:00 | Slide: where it's going.                                                                                                                                 | See `slides/roadmap.md`.                                                                        |
