@@ -33,6 +33,10 @@ Friday are for re-runs and recording. Strike items through as they close.
       built and pushed on 2026-12-04 (`v0.10.7-brotli1`, `brotli-libs` 1.2.1-r0 in all three).
       Roll out staging, then prod, moving each fleet repo's `baseline` tag (RUNBOOK §1), and
       confirm the scanner finding clears.
+- [ ] Demo frontends off the public internet (`tools/clusterip_frontends.py`): merge the staging
+      fleet PR, verify `boutique-stg` and move its `baseline` tag, then merge the prod fleet PR,
+      verify `boutique-prod` and `bank-prod` and move its `baseline` tag; redeploy `fleet-scope`
+      on staging and prod to drop the removed storefront header links.
 
 ## Claude
 

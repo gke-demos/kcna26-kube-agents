@@ -50,8 +50,6 @@ const REPO = 'https://github.com/gke-demos/kcna26-fleet-gitops';
 export const LINKS = [
   { name: 'Slack #platform-ops', url: SLACK },
   { name: 'Fleet repo', url: REPO },
-  { name: 'Online Boutique', url: 'https://boutique.example.com' },
-  { name: 'Bank of Anthos', url: 'https://bank.example.com' },
 ];
 
 /** The cluster kube-agents runs on (no Config Sync). */

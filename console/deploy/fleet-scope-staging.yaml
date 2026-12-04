@@ -67,8 +67,7 @@ spec:
             - name: SCOPE_LINKS
               value: >-
                 Slack #platform-ops-staging=https://kubeagentsdemo.slack.com/archives/C0CFAPAV3HD,
-                Fleet repo=https://github.com/gke-demos/kcna26-fleet-gitops-staging,
-                Online Boutique=http://34.70.65.176
+                Fleet repo=https://github.com/gke-demos/kcna26-fleet-gitops-staging
           ports:
             - name: http
               containerPort: 8080

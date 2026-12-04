@@ -33,15 +33,27 @@ squeezes a service's memory, `trigger-badimage.sh` rolls out a tag that does not
 tools/fetch_upstream.sh /tmp/upstream &&
   python3 -I tools/vendor_apps.py /tmp/upstream <fleet-repo-checkout> &&
   python3 -I tools/plant_defects.py <fleet-repo-checkout> &&
-  python3 -I tools/patch_images.py <fleet-repo-checkout>   # the patched images, below
-# only if all four succeeded: commit, push, then move the tag:
+  python3 -I tools/patch_images.py <fleet-repo-checkout> &&   # the patched images, below
+  python3 -I tools/clusterip_frontends.py <fleet-repo-checkout>   # ClusterIP-only frontends
+# only if all five succeeded: commit, push, then move the tag:
 git -C <fleet-repo-checkout> tag -f baseline && git -C <fleet-repo-checkout> push -f origin baseline
 ```
 
 `reset.sh` and the console's reset restore `clusters/` to the `baseline` tag, so a baseline that
-skips `patch_images.py` puts the vulnerable upstream images back on the next reset.
+skips `patch_images.py` or `clusterip_frontends.py` puts the vulnerable upstream images or public
+LoadBalancers back on the next reset.
 `patch_images.py` reads the digests from `tools/patched_images.txt`, which the image build writes
-(below). Its tests: `python3 -I tools/patch_images_test.py`.
+(below). `clusterip_frontends.py` drops Online Boutique's `frontend-external` LoadBalancer Service
+and switches Bank of Anthos's `frontend` Service to `ClusterIP` (both load generators hit
+`frontend:80` in-cluster, and neither UI is shown in the demo).
+Tests: `python3 -I tools/patch_images_test.py` and `python3 -I tools/clusterip_frontends_test.py`.
+
+To reach either UI locally for debugging, port-forward to `svc/frontend`:
+
+```bash
+kubectl --context boutique-prod -n online-boutique port-forward svc/frontend 8080:80
+kubectl --context bank-prod -n bank-of-anthos port-forward svc/frontend 8081:80
+```
 
 ## Patched Online Boutique images
 
