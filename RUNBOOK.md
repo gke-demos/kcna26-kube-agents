@@ -118,8 +118,9 @@ The bus runs one NATS server; since 0.34 `busReplicas` can migrate it to three, 
 ### Patched Online Boutique images (CVE-2026-111497)
 
 `adservice`, `currencyservice` and `paymentservice` move to images built here, not upstream's: the
-upstream v0.10.7 image with Alpine `brotli-libs` upgraded from 1.2.0-r1 to 1.2.1-r0 or later. Not
-built or rolled out yet as of 2026-12-04 (FOLLOWUPS).
+upstream v0.10.7 image with Alpine `brotli-libs` upgraded from 1.2.0-r1 to 1.2.1-r0 or later. Built
+on 2026-12-04 (`v0.10.7-brotli1`, on Cloud Build); not rolled out yet (FOLLOWUPS). Step 1 below is
+for a rebuild.
 Upstream has no fixed release yet
 ([microservices-demo#3613](https://github.com/GoogleCloudPlatform/microservices-demo/issues/3613)).
 What, why and removal: [`README.md`](README.md#patched-online-boutique-images).

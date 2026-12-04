@@ -40,13 +40,14 @@ git -C <fleet-repo-checkout> tag -f baseline && git -C <fleet-repo-checkout> pus
 
 `reset.sh` and the console's reset restore `clusters/` to the `baseline` tag, so a baseline that
 skips `patch_images.py` puts the vulnerable upstream images back on the next reset.
-`patch_images.py` stops until `tools/patched_images.txt` exists, which needs the images built
+`patch_images.py` reads the digests from `tools/patched_images.txt`, which the image build writes
 (below). Its tests: `python3 -I tools/patch_images_test.py`.
 
 ## Patched Online Boutique images
 
-**Status:** the build and the baseline step are here; the images are not built or rolled out yet
-([`FOLLOWUPS.md`](FOLLOWUPS.md)). Until they are, both clusters still run upstream's images.
+**Status:** built on 2026-12-04 as `v0.10.7-brotli1` (digests in `tools/patched_images.txt`), each
+measured at `brotli-libs` 1.2.1-r0. Not rolled out yet ([`FOLLOWUPS.md`](FOLLOWUPS.md)): until each
+fleet repo takes them, its cluster still runs upstream's images.
 
 **What:** `adservice`, `currencyservice` and `paymentservice` move to derived images instead of
 upstream's: `FROM` the upstream v0.10.7 image pinned by digest, plus an `apk upgrade` of its

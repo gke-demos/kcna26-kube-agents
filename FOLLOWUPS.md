@@ -30,10 +30,9 @@ Friday are for re-runs and recording. Strike items through as they close.
 - [ ] Publish the console's OAuth app (Google Auth Platform → Audience → Publish app) so google.com
       and event.goog accounts can sign in.
 - [ ] Patched Online Boutique images (CVE-2026-111497, README "Patched Online Boutique images"):
-      build and push them (`scripts/boutique-images.sh build`; no docker on the build host and
-      Cloud Build is off in kcna-2026-demos, so nothing is pushed yet), commit
-      `tools/patched_images.txt`, then roll out staging, then prod, moving each fleet repo's
-      `baseline` tag (RUNBOOK §1).
+      built and pushed on 2026-12-04 (`v0.10.7-brotli1`, `brotli-libs` 1.2.1-r0 in all three).
+      Roll out staging, then prod, moving each fleet repo's `baseline` tag (RUNBOOK §1), and
+      confirm the scanner finding clears.
 
 ## Claude
 
