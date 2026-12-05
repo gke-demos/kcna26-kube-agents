@@ -28,6 +28,11 @@ readonly SUPERVISOR_FORM_SINCE="0.37.0"
 # caller keys. SlackConnected (0.43+): the A2A gateway's Socket Mode is up.
 # ForgeConnected (0.43+): the GitOps repository answers the broker.
 readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected"
+# Informational either way: on the session route, True means the session cap is
+# fitted below maxSessions to a one-server bus's TASKS stream (4 sessions at 110).
+readonly INFO_ANY="SessionCapFitted"
+readonly SESSION_ROUTE="session"
+readonly PROFILES_NAMESPACE="kubeagents-system-profiles"
 
 target="${1:-}" release="${2:-}"
 case "$target" in
@@ -73,6 +78,8 @@ while IFS=$'\t' read -r type status reason; do
   if [[ "$type" == "$SUPERVISOR_FORM" ]]; then
     [[ "$status" == "True" ]] && echo "info  condition $type=True ($reason): latched, expected from $SUPERVISOR_FORM_SINCE" ||
       bad "condition $type=$status ($reason): a bus reader is not on the release's image; read its message"
+  elif [[ " $INFO_ANY " == *" $type "* ]]; then
+    echo "info  condition $type=$status ($reason)"
   elif [[ " $INFO_TRUE " == *" $type "* ]]; then
     [[ "$status" == "True" ]] && echo "info  condition $type=True ($reason)" ||
       bad "condition $type=$status ($reason): read its message"
@@ -87,6 +94,24 @@ if [[ -z "$supervisor_form" ]] && [[ "$(printf '%s\n' "$SUPERVISOR_FORM_SINCE" "
   bad "condition $SUPERVISOR_FORM absent on $release (still rolling out: re-run in a minute)"
 fi
 note "bus servers: $(jq -r '.status.busReplicas // "?"' <<<"$cr")"
+
+# core-agent: chat on the session route, and the AgentProfiles its sessions delegate to.
+route="$(jq -r '.spec.harness.tuning.defaultRoute // "platform"' <<<"$cr")"
+if [[ "$route" == "$SESSION_ROUTE" ]]; then
+  cap="$(jq -r '.status.effectiveSessionCap // 0' <<<"$cr")"
+  ((cap > 0)) && ok "session route (core-agent chat), $cap sessions at once" ||
+    bad "session route with no session cap (status.effectiveSessionCap $cap): chat falls back to the platform agent"
+else
+  note "chat on the $route route (Hermes)"
+fi
+while IFS=$'\t' read -r name card; do
+  [[ -z "$name" ]] && continue
+  [[ "$card" == "True" ]] || bad "AgentProfile $name: card not published (CardPublished=$card)"
+  pool="$(kubectl --context "$ctx" -n "$PROFILES_NAMESPACE" get deploy -l "kubeagents.x-k8s.io/agentprofile=$name" \
+    -o jsonpath='{range .items[*]}{.metadata.name}={.status.readyReplicas}/{.spec.replicas} {end}' 2>/dev/null)"
+  [[ "$card" == "True" ]] && ok "AgentProfile $name (core-agent): card published; warm pools ${pool:-none}"
+done < <(k get agentprofiles -o json |
+  jq -r '.items[] | [.metadata.name, ((.status.conditions // [])[] | select(.type == "CardPublished") | .status)] | @tsv')
 
 for d in "$OPERATOR" "$AGENT_DEPLOYMENT" "$A2A_GATEWAY"; do
   image="$(k get deploy "$d" -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null)"

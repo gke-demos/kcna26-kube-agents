@@ -26,6 +26,7 @@ stands alone: shell variables do not carry from one block to the next, so where 
 | Credentials and `install.env`    | `~/.kcna26/staging/`                                             | `~/.kcna26/`                                                                                         |
 | gcloud                           | account `garisingh@gke.ninja` (`scripts/upgrade.sh` pins it)     | the same account, gcloud configuration `kcna26`                                                      |
 | Console (fleet-scope)            | port-forward only (`--dev`)                                      | https://kcna26.demo.gke.ninja behind IAP                                                             |
+| Chat                             | core-agent: session route, `cluster` AgentProfile (2026-12-05)   | Hermes: platform route                                                                               |
 
 Both run `spec.mode: next`, Gemini 3.8 Flash on Vertex AI, and one NATS bus server. **Each install has
 its own release**, its pin: `scripts/current-release.sh staging` and `scripts/current-release.sh prod`

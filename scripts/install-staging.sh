@@ -42,8 +42,10 @@ readonly REGION="us-central1"
 readonly VERTEX_LOCATION="global"
 readonly MODEL="gemini-3.8-flash"
 # The agent's auto-PR and fold-in settings, as chart values: since 0.26 the chart
-# replaces entries added to the PlatformAgent's env by hand.
-readonly EXTRA_HELM_VALUES='{platformAgent={deployment={env=[{name="INCIDENT_TRIAGE_OPEN_PULL_REQUEST",value="true"}],incidentWorkloadDedupSeconds=900}}}'
+# replaces entries added to the PlatformAgent's env by hand. Chat runs on core-agent
+# (2026-12-05): the session route gives each conversation a core-agent session pod,
+# whose cluster reads go to the cluster AgentProfile. Triage and audits stay on Hermes.
+readonly EXTRA_HELM_VALUES='{platformAgent={deployment={env=[{name="INCIDENT_TRIAGE_OPEN_PULL_REQUEST",value="true"}],incidentWorkloadDedupSeconds=900},harness={tuning={defaultRoute="session"}}},profiles={cluster={enabled=true}}}'
 readonly FLEET_ORG="gke-demos"
 readonly FLEET_REPO_NAME="kcna26-fleet-gitops-staging"
 readonly GITHUB_APP_ID="5579804"
