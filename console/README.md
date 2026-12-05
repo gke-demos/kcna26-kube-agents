@@ -80,6 +80,20 @@ should be the one who merges.
   Cluster Agent per cluster it can see, not the profiles the install actually runs.
 - **GitHub only** for the GitOps repo.
 
+## Build and deploy
+
+From the repository root, `scripts/console.sh` builds and deploys `fleet-scope`:
+
+```bash
+scripts/console.sh build                  # local docker buildx
+scripts/console.sh build --cloud-build    # Cloud Build in IMAGE_PROJECT (no local docker needed)
+scripts/console.sh deploy [--dev] [--keep-secrets] [TAG]
+```
+
+Pass `--keep-secrets` when redeploying from a host without `~/.kcna26`: it reuses the existing
+`fleet-scope-slack` and `fleet-scope-github` Secrets in the target cluster's `fleet-scope`
+namespace (failing if `fleet-scope-slack` is missing, warning if `fleet-scope-github` is absent).
+
 ## Develop
 
 ```bash

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Build, deploy and expose fleet-scope (console/) on kube-agents-hub.
 #
-# Usage: console.sh build            build and push the image (tag: git short SHA)
-#        console.sh deploy [--dev] [TAG]
+# Usage: console.sh build [--cloud-build]
+#                                    build and push the image (tag: git short SHA); --cloud-build
+#                                    runs on Cloud Build in IMAGE_PROJECT (for hosts without docker)
+#        console.sh deploy [--dev] [--keep-secrets] [TAG]
 #                                    Secrets from ~/.kcna26 + the workload. --dev runs it with a
-#                                    fixed identity so `open` works without IAP; testing only
+#                                    fixed identity so `open` works without IAP; testing only.
+#                                    --keep-secrets reuses existing cluster Secrets instead of
+#                                    reading ~/.kcna26
 #        console.sh open             port-forward to http://localhost:18080 (needs deploy --dev)
 #        console.sh gateway          the public Gateway behind IAP (refused while --dev is on)
 #        console.sh booth on [DELAY]  booth mode: merge the agent's incident PRs DELAY after they
@@ -57,27 +61,60 @@ secret_from_file() {
 
 case "${1:-}" in
   build)
+    shift
+    cloud_build=false
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --cloud-build) cloud_build=true ;;
+        *) die "usage: console.sh build [--cloud-build]" ;;
+      esac
+      shift
+    done
     tag="$(tag_default)"
     [[ -z "$(git -C "$CONSOLE_DIR" status --porcelain -- .)" ]] || tag="$tag-dirty"
-    gcloud auth configure-docker "$REGISTRY_HOST" --quiet >/dev/null
-    docker buildx build --platform "$PLATFORM" -t "$IMAGE_REPO:$tag" --push "$CONSOLE_DIR"
+    if $cloud_build; then
+      gcloud builds submit "$CONSOLE_DIR" --project "$IMAGE_PROJECT" \
+        --config "$CONSOLE_DIR/cloudbuild.yaml" \
+        --substitutions "_IMAGE=$IMAGE_REPO:$tag,_PLATFORM=$PLATFORM"
+    else
+      gcloud auth configure-docker "$REGISTRY_HOST" --quiet >/dev/null
+      docker buildx build --platform "$PLATFORM" -t "$IMAGE_REPO:$tag" --push "$CONSOLE_DIR"
+    fi
     echo "$IMAGE_REPO:$tag"
     echo "tag: $tag   (console.sh deploy takes this)"
     ;;
   deploy)
     shift
     dev=false
-    if [[ "${1:-}" == "--dev" ]]; then
-      dev=true
+    keep_secrets=false
+    tag=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --dev) dev=true ;;
+        --keep-secrets) keep_secrets=true ;;
+        -*) die "usage: console.sh deploy [--dev] [--keep-secrets] [TAG]" ;;
+        *)
+          [[ -z "$tag" ]] || die "usage: console.sh deploy [--dev] [--keep-secrets] [TAG]"
+          tag="$1"
+          ;;
+      esac
       shift
-    fi
-    tag="${1:-$(tag_default)}"
+    done
+    tag="${tag:-$(tag_default)}"
     kubectl --context "$CONTEXT" apply -f <(sed -n '1,/^---$/p' "$MANIFEST")
-    secret_from_file fleet-scope-slack token "$CRED_DIR/slack-bot-token"
-    if [[ -s "$CRED_DIR/github-pat" ]]; then
-      secret_from_file fleet-scope-github token "$CRED_DIR/github-pat"
+    if $keep_secrets; then
+      k get secret fleet-scope-slack >/dev/null ||
+        die "secret/fleet-scope-slack not found in $CONTEXT/$NAMESPACE (run without --keep-secrets to create it from $CRED_DIR)"
+      if ! k get secret fleet-scope-github >/dev/null 2>&1; then
+        echo "warning: secret/fleet-scope-github not found in $CONTEXT/$NAMESPACE: no PR signals and no buttons" >&2
+      fi
     else
-      echo "warning: no $CRED_DIR/github-pat yet: no PR signals and no buttons" >&2
+      secret_from_file fleet-scope-slack token "$CRED_DIR/slack-bot-token"
+      if [[ -s "$CRED_DIR/github-pat" ]]; then
+        secret_from_file fleet-scope-github token "$CRED_DIR/github-pat"
+      else
+        echo "warning: no $CRED_DIR/github-pat yet: no PR signals and no buttons" >&2
+      fi
     fi
     dev_sed='s|^(\s*)- --github-token-file|&|'
     $dev && dev_sed="s|^(\\s*)- --github-token-file|\\1- $DEV_FLAG\\n&|"
@@ -123,7 +160,7 @@ case "${1:-}" in
     k logs -f deploy/fleet-scope
     ;;
   *)
-    sed -n '2,14p' "$0"
+    sed -n '2,/^set /{/^#/p;}' "$0"
     exit 2
     ;;
 esac
