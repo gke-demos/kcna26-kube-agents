@@ -61,7 +61,8 @@ scripts/tune-config-sync.sh
 scripts/tune-agent.sh
 
 # The console, at https://kcna26.demo.gke.ninja behind IAP (needs ~/.kcna26/github-pat and
-# the OAuth client files).
+# the OAuth client files). Use `build --cloud-build` on hosts without local docker, and
+# `deploy --keep-secrets` when redeploying with the cluster Secrets already in place.
 scripts/console.sh build
 scripts/console.sh deploy <tag>
 scripts/console.sh gateway
