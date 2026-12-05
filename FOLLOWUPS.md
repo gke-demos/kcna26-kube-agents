@@ -35,7 +35,10 @@ Friday are for re-runs and recording. Strike items through as they close.
 - [x] ~~Demo frontends off the public internet (`tools/clusterip_frontends.py`)~~: staging and prod
       fleet PRs merged, `boutique-stg`, `boutique-prod`, and `bank-prod` verified on ClusterIP, and
       both `baseline` tags moved.
-- [ ] Redeploy `fleet-scope` on staging and prod to drop the removed storefront header links.
+- [x] ~~Redeploy `fleet-scope` on staging and prod to drop the removed storefront header links~~:
+      built and pushed `9f905c5` (`sha256:41fbb850f64d`) via Cloud Build on 2026-12-05, rolled out
+      to `kube-agents-stg` and `kube-agents-hub`, and verified `SCOPE_LINKS` without the removed
+      storefront URLs.
 
 ## Claude
 
