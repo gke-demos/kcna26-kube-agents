@@ -187,7 +187,9 @@ the status and reason are the ones the row calls healthy, it is information: add
 in `scripts/verify-install.sh` (with the release, in the comment above it), re-run the check, and
 carry on; 3h commits it. Otherwise STOP to ask whether it needs an `install.env` setting, as 0.28's
 `ScopeUndeclared` did (`SCOPE_PROJECTS`). `Ready=False` right after an apply is the rollout: re-run a
-minute later. An "extra Cluster Agent profiles" note right after 3a excluded a cluster is expected:
+minute later. `A2ABusServerVersion=False` (`Stepping`) right after an apply is the bus stepping its
+NATS server one version at a time, a few minutes per step: re-run once it reads `Current`.
+`HopStuck` is a STOP. An "extra Cluster Agent profiles" note right after 3a excluded a cluster is expected:
 the agent drops that profile at its hourly reconcile.
 
 **3e. Rehearse an incident.**
@@ -341,17 +343,18 @@ posts a card to `#platform-ops`.
 
 ## Reading the plan
 
-| In the plan                                                                               | Meaning                                 | Action                                                                                 |
-| ----------------------------------------------------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------- |
-| `helm_release.kube_agents will be updated in-place` (or `kube_agents[0]`, 0.35 on)        | The upgrade itself                      | Expected                                                                               |
-| `helm_release.cert_manager[0] … in-place`                                                 | The chart bumped cert-manager           | Expected                                                                               |
-| Minter `google_kms_crypto_key` / `google_service_account` in-place (labels, description)  | Per-install ownership markers (0.28 on) | Expected                                                                               |
-| `google_logging_project_sink.drift_audit` in-place (filter)                               | The drift detector's filter changed     | Expected on prod                                                                       |
-| `module.gke_cluster.terraform_data.create_after` in-place (`input`)                       | An ordering anchor; no cloud resource   | Expected (0.42)                                                                        |
-| `recommender.googleapis.com` service and `roles/recommender.viewer` for the agent created | Audits cite GKE Recommender (0.48)      | Expected once                                                                          |
-| `drift_pubsub[0]…sink_writer must be replaced`, its `member` known after apply            | Same binding, its project read deferred | Expected once on prod (0.48): check the member is the project's `gcp-sa-logging` agent |
-| Any `will be destroyed` or `must be replaced`                                             | Something leaves the install            | STOP                                                                                   |
-| A resource in the other install's project, or the other install's state backend           | Wrong install                           | STOP                                                                                   |
+| In the plan                                                                               | Meaning                                  | Action                                                                                      |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `helm_release.kube_agents will be updated in-place` (or `kube_agents[0]`, 0.35 on)        | The upgrade itself                       | Expected                                                                                    |
+| `helm_release.cert_manager[0] … in-place`                                                 | The chart bumped cert-manager            | Expected                                                                                    |
+| Minter `google_kms_crypto_key` / `google_service_account` in-place (labels, description)  | Per-install ownership markers (0.28 on)  | Expected                                                                                    |
+| `google_logging_project_sink.drift_audit` in-place (filter)                               | The drift detector's filter changed      | Expected on prod                                                                            |
+| `module.gke_cluster.terraform_data.create_after` in-place (`input`)                       | An ordering anchor; no cloud resource    | Expected (0.42)                                                                             |
+| `recommender.googleapis.com` service and `roles/recommender.viewer` for the agent created | Audits cite GKE Recommender (0.48)       | Expected once                                                                               |
+| `drift_pubsub[0]…sink_writer must be replaced`, its `member` known after apply            | Same binding, its project read deferred  | Expected once on prod (0.48): check the member is the project's `gcp-sa-logging` agent      |
+| `google_logging_metric.profile_skill_calls[0] will be created`                            | Counts profile tasks' skill calls (0.60) | Expected once: `<cluster>-profile-worker-reported-skill-calls` in the install's own project |
+| Any `will be destroyed` or `must be replaced`                                             | Something leaves the install             | STOP                                                                                        |
+| A resource in the other install's project, or the other install's state backend           | Wrong install                            | STOP                                                                                        |
 
 A destroy has so far always meant a setting missing from `install.env`. Report which resources and
 which variable they depend on; do not apply a plan with a destroy you cannot explain.

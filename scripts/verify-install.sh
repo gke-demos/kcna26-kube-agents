@@ -28,7 +28,11 @@ readonly SUPERVISOR_FORM_SINCE="0.37.0"
 # caller keys. SlackConnected (0.43+): the A2A gateway's Socket Mode is up.
 # ForgeConnected (0.43+): the GitOps repository answers the broker. ScopeResolved
 # (0.51+): the scope publisher resolved the explicit SCOPE_PROJECTS scope.
-readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved"
+# ProxyProfileMapLoaded (0.57+): every proxy replica loaded the AgentProfile
+# identity map. ScopeClustersListed (0.61+): the resolved scope keeps its clusters.
+# A2ABusServerVersion (0.54+): every bus server runs the operator's NATS version;
+# False/Stepping is the walk after an upgrade (wait), HopStuck is a failure.
+readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved ProxyProfileMapLoaded ScopeClustersListed A2ABusServerVersion"
 # Informational either way: on the session route, True means the session cap is
 # fitted below maxSessions to a one-server bus's TASKS stream (4 sessions at 110).
 readonly INFO_ANY="SessionCapFitted"
