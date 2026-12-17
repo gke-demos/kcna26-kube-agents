@@ -32,7 +32,9 @@ readonly SUPERVISOR_FORM_SINCE="0.37.0"
 # identity map. ScopeClustersListed (0.61+): the resolved scope keeps its clusters.
 # A2ABusServerVersion (0.54+): every bus server runs the operator's NATS version;
 # False/Stepping is the walk after an upgrade (wait), HopStuck is a failure.
-readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved ProxyProfileMapLoaded ScopeClustersListed A2ABusServerVersion"
+# A2ACapBucketHealthy (0.56+): the capability bucket is under 80% full and keeps
+# the provisioning Job's settings.
+readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved ProxyProfileMapLoaded ScopeClustersListed A2ABusServerVersion A2ACapBucketHealthy"
 # Informational either way: on the session route, True means the session cap is
 # fitted below maxSessions to a one-server bus's TASKS stream (4 sessions at 110).
 readonly INFO_ANY="SessionCapFitted"

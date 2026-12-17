@@ -108,6 +108,12 @@ Friday are for re-runs and recording. Strike items through as they close.
       ran 17 s before the `baseline` tag moved to #32's commit, so it reverted #32 (re-added boutique-prod's
       `frontend-external`, bank-prod's frontend back to LoadBalancer); a second `reset.sh` restored it.
       Notes: ~/projects/scratch/kcna26-upgrade-0.49.0.notes.md.
+- [x] ~~kube-agents 0.61.0~~ on 2026-12-17: staging 0.51.0 → 0.61.0, prod 0.49.0 → 0.61.0. Plans 1/2/0 on both
+      (the 0.60 skill-call log metric created; cert-manager and kube-agents in place). The bus stepped NATS to 2.14.10
+      (staging 240 s, prod 300 s). Rehearsals: staging PR 3:02, healthy 3:20; prod PR 3:25, healthy 4:07.
+      verify-install knows the conditions 0.51-0.61 added; 3d no longer stops on a healthy one a reviewed row
+      introduces; release_notes.py prints the newest release's own rows. Request redaction on by default (kept).
+      Notes: ~/projects/scratch/kcna26-upgrade-0.61.0.notes.md.
 - [ ] `scripts/reset.sh` restores whatever `baseline` names when it runs. Have it refuse when `main` carries
       commits newer than the tag that are not incident triggers or agent fixes, so a change about to become the
       baseline is not reverted.
