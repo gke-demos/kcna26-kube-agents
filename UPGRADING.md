@@ -86,7 +86,9 @@ Review from the older of the two installs' releases (usually prod's): prod jumps
 in between, while staging may have taken some of them already.
 
 The script prints the entries an install can see, the entries marked breaking, and the upgrade
-page's breaking-change rows for those releases. Read all of it, then:
+page's breaking-change rows for those releases. The newest release's own rows are not in the table
+at its tag yet (they move there when the next release ships): the script prints them as `pending`
+rows, read from `docs/upgrade-pending/` at that tag (before 0.53, the table's own `pending` rows). Read all of it, then:
 
 - **Every upgrade-page row**: does it apply to a `next` install on GKE Autopilot with Slack? A row
   that names something this demo sets (agent env, scope, bus, model, Slack) needs action before the
@@ -177,9 +179,13 @@ scripts/verify-install.sh staging <RELEASE>
 
 Pass: `verify-install.sh` exits 0. An `info` line is a condition known to be healthy
 (`ProfileSupervisorForm=True` from 0.37, `InferenceKeysServed=True` from 0.40, `SlackConnected=True` and
-`ForgeConnected=True` from 0.43); the same condition reading False is a `FAIL`. A `note` naming a condition is advisory: read its message
+`ForgeConnected=True` from 0.43, `ScopeResolved=True` from 0.51); the same condition reading False is a `FAIL`. A `note` naming a condition is one
+`verify-install.sh` does not know: read its message
 (`kubectl --context kube-agents-stg -n kubeagents-system get platformagent platform-agent -o yaml`,
-under `status.conditions`) and STOP to ask whether it needs an `install.env` setting, as 0.28's
+under `status.conditions`). If an upgrade-page row you read in step 1 introduces that condition and
+the status and reason are the ones the row calls healthy, it is information: add it to `INFO_TRUE`
+in `scripts/verify-install.sh` (with the release, in the comment above it), re-run the check, and
+carry on; 3h commits it. Otherwise STOP to ask whether it needs an `install.env` setting, as 0.28's
 `ScopeUndeclared` did (`SCOPE_PROJECTS`). `Ready=False` right after an apply is the rollout: re-run a
 minute later. An "extra Cluster Agent profiles" note right after 3a excluded a cluster is expected:
 the agent drops that profile at its hourly reconcile.

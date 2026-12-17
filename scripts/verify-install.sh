@@ -26,8 +26,9 @@ readonly SUPERVISOR_FORM_SINCE="0.37.0"
 # Known-healthy conditions: True prints as info, anything else fails; absent is
 # fine. InferenceKeysServed (0.40+): the LiteLLM pods admit the operator-minted
 # caller keys. SlackConnected (0.43+): the A2A gateway's Socket Mode is up.
-# ForgeConnected (0.43+): the GitOps repository answers the broker.
-readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected"
+# ForgeConnected (0.43+): the GitOps repository answers the broker. ScopeResolved
+# (0.51+): the scope publisher resolved the explicit SCOPE_PROJECTS scope.
+readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved"
 # Informational either way: on the session route, True means the session cap is
 # fitted below maxSessions to a one-server bus's TASKS stream (4 sessions at 110).
 readonly INFO_ANY="SessionCapFitted"
