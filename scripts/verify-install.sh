@@ -34,7 +34,10 @@ readonly SUPERVISOR_FORM_SINCE="0.37.0"
 # False/Stepping is the walk after an upgrade (wait), HopStuck is a failure.
 # A2ACapBucketHealthy (0.56+): the capability bucket is under 80% full and keeps
 # the provisioning Job's settings.
-readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved ProxyProfileMapLoaded ScopeClustersListed A2ABusServerVersion A2ACapBucketHealthy"
+# SinglePlatformAgent (0.62+): True/Single, the only PlatformAgent in the cluster.
+# ProvenancePolicy (0.62+): True/ProvenancePolicyInPlace, the AgentSchedule
+# provenance admission policy is in the cluster as shipped (no upgrade row names it).
+readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved ProxyProfileMapLoaded ScopeClustersListed A2ABusServerVersion A2ACapBucketHealthy SinglePlatformAgent ProvenancePolicy"
 # Informational either way: on the session route, True means the session cap is
 # fitted below maxSessions to a one-server bus's TASKS stream (4 sessions at 110).
 readonly INFO_ANY="SessionCapFitted"
