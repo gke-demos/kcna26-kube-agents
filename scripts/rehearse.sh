@@ -78,7 +78,7 @@ while [[ -z "$pr" && $(date +%s) -lt $deadline ]]; do
   pr="$(gh pr list -R "$repo" --state open --limit 20 --json number,createdAt,headRefName \
     --template '{{range .}}{{.createdAt}} {{.number}} {{.headRefName}}{{"\n"}}{{end}}' |
     awk -v s="$pressed" -v p="$BRANCH_PREFIX" -v w="-$target-" \
-      '$1 >= s && index($3, p) == 1 && index($3, w) > 0 {print $1, $2; exit}')"
+      '$1 >= s && index($3, p) == 1 && index($3, w) > 0 && !found {print $1, $2; found = 1}')"
 done
 [[ -n "$pr" ]] || {
   echo "no fix PR for $target on $repo within $PR_TIMEOUT_SECONDS s: check the channel and the board" >&2
