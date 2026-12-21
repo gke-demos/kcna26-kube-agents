@@ -114,6 +114,15 @@ Friday are for re-runs and recording. Strike items through as they close.
       verify-install knows the conditions 0.51-0.61 added; 3d no longer stops on a healthy one a reviewed row
       introduces; release_notes.py prints the newest release's own rows. Request redaction on by default (kept).
       Notes: ~/projects/scratch/kcna26-upgrade-0.61.0.notes.md.
+- [x] ~~kube-agents 0.63.0~~ on 2026-12-21: staging 0.61.0 → 0.62.0 (2026-12-20) → 0.63.0, prod 0.61.0 → 0.63.0.
+      Plans: staging 0/2/0 then 0/1/0, prod 0/2/0 (cert-manager and kube-agents in place). Rehearsals: staging
+      (0.63) PR 4:00, healthy 4:30; prod PR 4:40, healthy 5:22. verify-install knows SinglePlatformAgent and
+      ProvenancePolicy (0.62). rehearse.sh no longer dies of SIGPIPE (exit 141) in its PR wait. Prod's rehearsal
+      was finished by hand after a GitHub GraphQL rate limit on the maintainer's login stopped the script.
+      Notes: ~/projects/scratch/kcna26-upgrade-0.62.0.notes.md, ~/projects/scratch/kcna26-upgrade-0.63.0.notes.md.
+- [ ] UPGRADING.md 3d: a healthy condition that no upgrade row names (0.62's `ProvenancePolicy`) still stops the
+      run. Let 3d accept a condition whose status and reason the operator's own condition descriptions
+      (`k8s-operator/internal/controller/condition_docs.go` at the release tag) call healthy.
 - [ ] `scripts/reset.sh` restores whatever `baseline` names when it runs. Have it refuse when `main` carries
       commits newer than the tag that are not incident triggers or agent fixes, so a change about to become the
       baseline is not reverted.
