@@ -37,7 +37,9 @@ readonly SUPERVISOR_FORM_SINCE="0.37.0"
 # SinglePlatformAgent (0.62+): True/Single, the only PlatformAgent in the cluster.
 # ProvenancePolicy (0.62+): True/ProvenancePolicyInPlace, the AgentSchedule
 # provenance admission policy is in the cluster as shipped (no upgrade row names it).
-readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved ProxyProfileMapLoaded ScopeClustersListed A2ABusServerVersion A2ACapBucketHealthy SinglePlatformAgent ProvenancePolicy"
+# ClusterProfileAvailable (0.64+, session route): True/ClusterProfileReady, the cluster
+# AgentProfile's card is published.
+readonly INFO_TRUE="InferenceKeysServed SlackConnected ForgeConnected ScopeResolved ProxyProfileMapLoaded ScopeClustersListed A2ABusServerVersion A2ACapBucketHealthy SinglePlatformAgent ProvenancePolicy ClusterProfileAvailable"
 # Informational either way: on the session route, True means the session cap is
 # fitted below maxSessions to a one-server bus's TASKS stream (4 sessions at 110).
 readonly INFO_ANY="SessionCapFitted"
