@@ -110,7 +110,7 @@ itself, and the human-in-the-loop moment is the merge.
 
 Installed: release `0.23.0` on 2026-11-02; `0.25.0` on 2026-11-07; `0.31.0` on 2026-11-14; `0.33.0` on
 2026-11-16; `0.35.0` on 2026-11-20 (the first upgrade run strictly by `UPGRADING.md`); `0.41.0` on 2026-11-26 (staging
-had taken 0.36 and 0.39); `0.48.0` on 2026-12-03 (staging had taken 0.42); `0.49.0` on 2026-12-04; `0.61.0` on 2026-12-17 (staging had taken 0.50 and 0.51); `0.63.0` on 2026-12-21 (staging had taken 0.62), each upgraded in place after
+had taken 0.36 and 0.39); `0.48.0` on 2026-12-03 (staging had taken 0.42); `0.49.0` on 2026-12-04; `0.61.0` on 2026-12-17 (staging had taken 0.50 and 0.51); `0.63.0` on 2026-12-21 (staging had taken 0.62); `0.64.0` on 2026-12-22, each upgraded in place after
 the staging install passed the same incidents. Since 0.57 LiteLLM masks credential patterns and e-mail addresses in
 requests to the model. Staging's chat runs on core-agent (session route, `cluster` AgentProfile) since 2026-12-05; prod's on Hermes. Since 0.62 a session-route message on Slack (staging) gets a status line, `⏳ submitted…` to `⚙️ working` to `✅`, above its answer. The A2A gateway runs two replicas with an elected leader (0.26 on).
 The bus runs one NATS server; since 0.34 `busReplicas` can migrate it to three, keeping its data (not done yet).

@@ -120,6 +120,12 @@ Friday are for re-runs and recording. Strike items through as they close.
       ProvenancePolicy (0.62). rehearse.sh no longer dies of SIGPIPE (exit 141) in its PR wait. Prod's rehearsal
       was finished by hand after a GitHub GraphQL rate limit on the maintainer's login stopped the script.
       Notes: ~/projects/scratch/kcna26-upgrade-0.62.0.notes.md, ~/projects/scratch/kcna26-upgrade-0.63.0.notes.md.
+- [x] ~~kube-agents 0.64.0~~ on 2026-12-22: staging and prod 0.63.0 → 0.64.0. Plans 0/1/0 on both (kube-agents
+      in place); the bus gained two run-steps buckets (20 streams). Rehearsals: staging PR 3:54, healthy 4:29; prod
+      PR 4:19, healthy 4:48. verify-install knows ClusterProfileAvailable (0.64, session route). The agent's
+      kubectl is now 1.38, outside supported skew for the demo clusters (1.36; bank-prod 1.35); staging's incident
+      on 1.36 triaged normally. Prod's rehearsal waited out a GitHub GraphQL limit on the maintainer's login.
+      Notes: ~/projects/scratch/kcna26-upgrade-0.64.0.notes.md.
 - [ ] UPGRADING.md 3d: a healthy condition that no upgrade row names (0.62's `ProvenancePolicy`) still stops the
       run. Let 3d accept a condition whose status and reason the operator's own condition descriptions
       (`k8s-operator/internal/controller/condition_docs.go` at the release tag) call healthy.
