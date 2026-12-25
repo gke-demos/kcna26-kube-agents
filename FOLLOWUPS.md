@@ -126,6 +126,15 @@ Friday are for re-runs and recording. Strike items through as they close.
       kubectl is now 1.38, outside supported skew for the demo clusters (1.36; bank-prod 1.35); staging's incident
       on 1.36 triaged normally. Prod's rehearsal waited out a GitHub GraphQL limit on the maintainer's login.
       Notes: ~/projects/scratch/kcna26-upgrade-0.64.0.notes.md.
+- [x] ~~kube-agents 0.67.0~~ on 2026-12-25: staging 0.64.0 → 0.65.0 (12-23) → 0.66.0 (12-24) → 0.67.0, prod
+      0.64.0 → 0.67.0. Plans 0/1/0 each. Prod's credential proxy now requests 8Gi of ephemeral storage (was 2Gi;
+      0.66). Rehearsals: staging (0.67) PR 3:14, healthy 3:52; prod PR 9:10, healthy 9:35, finished by hand after the
+      GraphQL limit, its card queued six minutes right after the apply. Staging's 0.66 and 0.67 rehearsals also
+      stopped on the limit and were re-run.
+      Notes: ~/projects/scratch/kcna26-upgrade-0.6{5,6,7}.0.notes.md.
+- [ ] The demo scripts (`rehearse.sh`, `reset.sh`, `preflight.sh`, `tools/release_notes.py`) call GitHub GraphQL on
+      the maintainer's login, whose hourly budget other tools exhaust most days (2026-12-21 to 12-25). Move them to
+      `gh api` REST calls, or find what spends the budget.
 - [ ] UPGRADING.md 3d: a healthy condition that no upgrade row names (0.62's `ProvenancePolicy`) still stops the
       run. Let 3d accept a condition whose status and reason the operator's own condition descriptions
       (`k8s-operator/internal/controller/condition_docs.go` at the release tag) call healthy.
