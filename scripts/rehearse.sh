@@ -21,9 +21,10 @@ readonly STAGING_HUB="kube-agents-stg"
 readonly STAGING_PORT=18085
 readonly CONSOLE_HEADER="X-Fleet-Scope: 1"
 readonly PORT_FORWARD_SETTLE_SECONDS=5
-# GraphQL calls that must be left on the gh login's hourly budget before the press.
-# Other tools share it: 2,639 left ran out four minutes into the 0.67.0 run.
-readonly MIN_GRAPHQL_REMAINING=3000
+# REST calls that must be left on the gh login's hourly budget before the press. A
+# run uses under 100; other tools share the login. Every call here is REST, because
+# the GraphQL budget behind `gh pr` runs out most days.
+readonly MIN_REST_REMAINING=1000
 
 target_env="${1:-}"
 target="${2:-$DEFAULT_TARGET}"
@@ -47,16 +48,15 @@ if kubectl --context "$hub" -n fleet-scope get deploy fleet-scope \
   exit 1
 fi
 
-# Running out of GraphQL calls after the press leaves the incident open. Ask GraphQL
-# itself: the REST rate_limit endpoint has shown calls left while GraphQL refused.
-budget="$(gh api graphql -f query='{rateLimit{remaining resetAt}}' \
-  --jq '.data.rateLimit | "\(.remaining) \(.resetAt)"' 2>/dev/null)" || budget=""
-remaining="${budget%% *}"
+# Running out of calls after the press leaves the incident open. The headers of a
+# real call are read, because the rate_limit endpoint has disagreed with them.
+remaining="$(gh api -i "repos/$repo" 2>/dev/null | tr -d '\r' |
+  awk 'tolower($1) == "x-ratelimit-remaining:" {print $2}')" || remaining=""
 if [[ ! "$remaining" =~ ^[0-9]+$ ]]; then
-  echo "refusing: cannot read the GitHub GraphQL budget (used up, or gh failed); nothing was pressed" >&2
+  echo "refusing: cannot read $repo or the GitHub REST budget (used up, or gh failed); nothing was pressed" >&2
   exit 1
-elif ((remaining < MIN_GRAPHQL_REMAINING)); then
-  echo "refusing: $remaining GitHub GraphQL calls left, under $MIN_GRAPHQL_REMAINING; resets ${budget#* }; nothing was pressed" >&2
+elif ((remaining < MIN_REST_REMAINING)); then
+  echo "refusing: $remaining GitHub REST calls left, under $MIN_REST_REMAINING; it resets hourly; nothing was pressed" >&2
   exit 1
 fi
 
@@ -91,10 +91,10 @@ pr=""
 deadline=$(($(date +%s) + PR_TIMEOUT_SECONDS))
 while [[ -z "$pr" && $(date +%s) -lt $deadline ]]; do
   sleep "$PR_POLL_SECONDS"
-  pr="$(gh pr list -R "$repo" --state open --limit 20 --json number,createdAt,headRefName \
-    --template '{{range .}}{{.createdAt}} {{.number}} {{.headRefName}}{{"\n"}}{{end}}' |
+  # A failed poll is retried: exiting here would leave the incident open.
+  pr="$(gh api "repos/$repo/pulls?state=open&per_page=100" --jq '.[] | "\(.created_at) \(.number) \(.head.ref)"' |
     awk -v s="$pressed" -v p="$BRANCH_PREFIX" -v w="-$target-" \
-      '$1 >= s && index($3, p) == 1 && index($3, w) > 0 && !found {print $1, $2; found = 1}')"
+      '$1 >= s && index($3, p) == 1 && index($3, w) > 0 && !found {print $1, $2; found = 1}')" || pr=""
 done
 [[ -n "$pr" ]] || {
   echo "no fix PR for $target on $repo within $PR_TIMEOUT_SECONDS s: check the channel and the board" >&2
@@ -102,13 +102,15 @@ done
 }
 pr_at="${pr%% *}" number="${pr##* }"
 echo "PR #$number opened $pr_at ($(($(secs "$pr_at") - $(secs "$pressed"))) s after the press):"
-files="$(gh pr view "$number" -R "$repo" --json files --template '{{range .files}}{{.path}}{{"\n"}}{{end}}')"
+# Merging names this commit, so nothing pushed after the check can go in with it.
+head_sha="$(gh api "repos/$repo/pulls/$number" --jq .head.sha)"
+files="$(gh api "repos/$repo/pulls/$number/files" --jq '.[].filename')"
 [[ "$files" == "$MANIFEST" ]] || {
   echo "refusing to merge PR #$number: it touches [$(paste -sd' ' <<<"$files")], not only $MANIFEST; review it by hand" >&2
   exit 1
 }
-gh pr diff "$number" -R "$repo" | grep -E '^[+-] ' || true
-gh pr merge "$number" -R "$repo" --merge
+gh api "repos/$repo/pulls/$number/files" --jq '.[].patch' | grep -E '^[+-] ' || true
+gh api -X PUT "repos/$repo/pulls/$number/merge" -f merge_method=merge -f sha="$head_sha" --silent
 merged="$(now)"
 kubectl --context "$cluster" -n "$NAMESPACE" rollout status "deploy/$target" --timeout="$ROLLOUT_TIMEOUT" >/dev/null
 healthy="$(now)"

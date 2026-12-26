@@ -11,7 +11,6 @@ readonly SCRIPT_DIR
 # shellcheck source=common.sh
 source "$SCRIPT_DIR/common.sh"
 
-readonly PR_LIMIT=100
 readonly CLOSE_COMMENT="Closed by the demo reset (kcna26-kube-agents/scripts/reset.sh)."
 
 dry_run=false
@@ -37,9 +36,13 @@ else
   fi
 fi
 
-gh pr list -R "$FLEET_REPO" --state open --limit "$PR_LIMIT" --json number,headRefName \
-  --jq ".[] | select(.headRefName | startswith(\"$AUDIT_PR_PREFIX\") | not) | \"\(.number) \(.headRefName)\"" |
-  while read -r number branch; do
+open_incident_prs | jq -r '"\(.number) \(.head.repo.full_name) \(.head.ref)"' |
+  while read -r number head_repo branch; do
     echo "closing #$number ($branch)"
-    $dry_run || gh pr close "$number" -R "$FLEET_REPO" --delete-branch --comment "$CLOSE_COMMENT"
+    $dry_run && continue
+    gh api "repos/$FLEET_REPO/issues/$number/comments" -f body="$CLOSE_COMMENT" --silent
+    gh api -X PATCH "repos/$FLEET_REPO/pulls/$number" -f state=closed --silent
+    # A fork's branch is not ours to delete, and its name may match one of ours.
+    [[ "$head_repo" != "$FLEET_REPO" ]] ||
+      gh api -X DELETE "repos/$FLEET_REPO/git/refs/heads/$branch" --silent
   done

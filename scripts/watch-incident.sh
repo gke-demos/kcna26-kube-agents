@@ -26,9 +26,8 @@ prev=""
 
 while true; do
   t=$(($(date +%s) - start))
-  prs="$(gh pr list -R "$FLEET_REPO" --state open --json number,title,headRefName,author,url \
-    --jq ".[] | select(.headRefName | startswith(\"$AUDIT_PR_PREFIX\") | not) |
-      \"#\(.number) \(.headRefName) by \(.author.login): \(.title) \(.url)\"" 2>/dev/null)"
+  prs="$(open_incident_prs 2>/dev/null |
+    jq -r '"#\(.number) \(.head.ref) by \(.user.login): \(.title) \(.html_url)"')"
   if [[ -n "$prs" ]]; then
     echo "t+${t}s PR: $prs"
     exit 0

@@ -63,7 +63,7 @@ def pending_rows(ref):
 
 
 def notes(version):
-    body = json.loads(gh("release", "view", version, "-R", REPO, "--json", "body"))["body"]
+    body = json.loads(gh("api", f"repos/{REPO}/releases/tags/{version}"))["body"]
     for line in body.splitlines():
         if line.startswith("* "):
             yield TAIL.sub(r" (#\1)", line[2:])

@@ -44,14 +44,17 @@ changed="$(gh api "repos/$FLEET_REPO/compare/$BASELINE_TAG...$FLEET_BRANCH" \
   --jq '[.files[].filename | select(startswith("clusters/"))] | length' 2>/dev/null)"
 [[ "$changed" == "0" ]] && ok "clusters/ matches $BASELINE_TAG" ||
   bad "clusters/ differs from $BASELINE_TAG in ${changed:-?} files: run reset.sh"
-incident_prs="$(gh pr list -R "$FLEET_REPO" --state open --json headRefName \
-  --jq "[.[] | select(.headRefName | startswith(\"$AUDIT_PR_PREFIX\") | not)] | length")"
-[[ "$incident_prs" == "0" ]] && ok "no open incident PRs" || bad "$incident_prs incident PRs open: run reset.sh"
-audit_prs="$(gh pr list -R "$FLEET_REPO" --state open --json headRefName \
-  --jq "[.[] | select(.headRefName | startswith(\"$AUDIT_PR_PREFIX\"))] | length")"
-[[ "$audit_prs" -gt 0 ]] && ok "$audit_prs audit fix PRs open" || bad "no audit fix PRs open: run the audits"
-newest_audit="$(gh issue list -R "$FLEET_REPO" --label "$AUDIT_LABEL" --state all --json updatedAt \
-  --jq 'map(.updatedAt) | max // empty')"
+if branches="$(gh api --paginate "repos/$FLEET_REPO/pulls?state=open&per_page=100" --jq '.[].head.ref')"; then
+  audit_prs="$(grep -c "^$AUDIT_PR_PREFIX" <<<"$branches")"
+  incident_prs="$(grep . <<<"$branches" | grep -vc "^$AUDIT_PR_PREFIX")"
+  [[ "$incident_prs" == "0" ]] && ok "no open incident PRs" || bad "$incident_prs incident PRs open: run reset.sh"
+  [[ "$audit_prs" -gt 0 ]] && ok "$audit_prs audit fix PRs open" || bad "no audit fix PRs open: run the audits"
+else
+  bad "cannot list the open PRs"
+fi
+# The issues endpoint returns PRs too.
+newest_audit="$(gh api "repos/$FLEET_REPO/issues?labels=${AUDIT_LABEL/:/%3A}&state=all&sort=updated&per_page=100" \
+  --jq 'map(select(.pull_request | not) | .updated_at) | max // empty')"
 if [[ -z "$newest_audit" ]]; then
   bad "no audit issues: run the audits"
 else

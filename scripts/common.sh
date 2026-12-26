@@ -20,11 +20,21 @@ die() {
   exit 1
 }
 
+# GitHub calls here use REST (`gh api`) and git, never `gh pr` and friends: those
+# use GraphQL, whose hourly budget other tools on the same login exhaust.
+
+# Print the fleet repo's open PRs that are not the overnight audits', one JSON
+# object a line. Fails if GitHub cannot be read.
+open_incident_prs() {
+  gh api --paginate "repos/$FLEET_REPO/pulls?state=open&per_page=100" \
+    --jq ".[] | select(.head.ref | startswith(\"$AUDIT_PR_PREFIX\") | not)"
+}
+
 # Clone the fleet repo into a fresh temp dir and print its path.
 clone_fleet() {
   local dir
   dir="$(mktemp -d -t kcna26-fleet.XXXXXX)"
-  gh repo clone "$FLEET_REPO" "$dir" -- --quiet --branch "$FLEET_BRANCH" >&2 || die "cannot clone $FLEET_REPO"
+  git clone --quiet --branch "$FLEET_BRANCH" "https://github.com/$FLEET_REPO.git" "$dir" >&2 || die "cannot clone $FLEET_REPO"
   echo "$dir"
 }
 

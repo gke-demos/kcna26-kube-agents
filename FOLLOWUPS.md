@@ -132,10 +132,9 @@ Friday are for re-runs and recording. Strike items through as they close.
       GraphQL limit, its card queued six minutes right after the apply. Staging's 0.66 and 0.67 rehearsals also
       stopped on the limit and were re-run.
       Notes: ~/projects/scratch/kcna26-upgrade-0.6{5,6,7}.0.notes.md.
-- [ ] The demo scripts (`rehearse.sh`, `reset.sh`, `preflight.sh`, `tools/release_notes.py`) call GitHub GraphQL on
-      the maintainer's login, whose hourly budget other tools exhaust most days (2026-12-21 to 12-25). Move them to
-      `gh api` REST calls, or find what spends the budget. Since 2026-12-26 `rehearse.sh` refuses to press on a
-      low budget, and UPGRADING.md says how to finish a rehearsal by hand.
+- [x] ~~Move the demo scripts off GitHub GraphQL~~ on 2026-12-26: they use `gh api` REST calls and `git clone`.
+      Checked with a staging rehearsal (PR 3:31, healthy 4:08) and a throwaway PR that `reset.sh` closed. What
+      spends the login's GraphQL budget is still unknown.
 - [x] UPGRADING.md 3d (done 2026-12-26): a healthy condition that no upgrade row names (0.62's `ProvenancePolicy`) still stops the
       run. Let 3d accept a condition whose status and reason the operator's own condition descriptions
       (`k8s-operator/internal/controller/condition_docs.go` at the release tag) call healthy.

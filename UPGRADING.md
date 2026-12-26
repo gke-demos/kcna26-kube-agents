@@ -78,7 +78,7 @@ top of a broken install hides the cause.
 
 ```bash
 scripts/current-release.sh staging; scripts/current-release.sh prod
-gh release list -R gke-labs/kube-agents --limit 8
+gh api 'repos/gke-labs/kube-agents/releases?per_page=8' --jq '.[].tag_name'
 python3 -I tools/release_notes.py <each release after the OLDER of the two, up to TARGET, e.g. 0.36.0 0.37.0>
 ```
 
@@ -97,7 +97,7 @@ rows, read from `docs/upgrade-pending/` at that tag (before 0.53, the table's ow
 - **Entries touching** the Slack messages (`gateway`, `slack`, `chat`, `a2a`), incidents
   (`incident-triage`, `event-watcher`, `kanban`), audits (`fleet-audit`), fix PRs (`platform`,
   `submit-suggestion`, `gitops`), the installer or the chart: read the PR
-  (`gh pr view <n> -R gke-labs/kube-agents`) when its title leaves the effect on this demo unclear.
+  (`gh api repos/gke-labs/kube-agents/pulls/<n> --jq .body`) when its title leaves the effect on this demo unclear.
 
 Write down what you expect to change for this demo. STOP and ask if a change needs a decision (a
 new default worth overriding, a setting to add) rather than a check.
@@ -209,8 +209,8 @@ scripts/rehearse.sh staging frontend > /tmp/stg-rehearse.log 2>&1; echo "exit $?
 
 The workload can also be `checkoutservice` or `productcatalogservice`; pick one that has not broken
 in the last 15 minutes, or the alert folds into that incident and no PR opens. The script first checks
-the GitHub GraphQL budget of the `gh` login, which other tools share, and refuses before pressing
-anything when it is low: wait for the reset time it prints and run it again. Then it presses the
+the GitHub REST budget of the `gh` login, which other tools share, and refuses before pressing
+anything when it is low: it resets hourly, so wait and run it again. Then it presses the
 console's "Roll out a missing image tag" button, waits for the agent's fix PR (only its incident
 branch for that workload, touching only that workload's manifest), prints its diff, merges it, waits
 for the rollout, prints the timings, then the events the console recorded.
@@ -365,8 +365,8 @@ posts a card to `#platform-ops`.
 ## Finishing a rehearsal by hand
 
 When `rehearse.sh` dies on the GitHub rate limit after its `pressed` line, the workload stays broken
-until the agent's PR is merged. Do not press again: that opens a second incident. These calls use
-REST, which has its own budget. `<REPO>` is the install's fleet repo, `<CLUSTER>` is `boutique-stg` or
+until the agent's PR is merged. Do not press again: that opens a second incident. Wait for the hourly
+reset if these calls are refused too. `<REPO>` is the install's fleet repo, `<CLUSTER>` is `boutique-stg` or
 `boutique-prod`.
 
 1. Find the agent's PR, opened after the press on a branch that starts with
@@ -393,26 +393,25 @@ If no PR opens within 15 minutes, STOP. `scripts/reset.sh` puts the workload bac
 ## The release watch
 
 A Claude Code scheduled job on the maintainer's workstation looks for new releases, runs steps 0 to 3
-on staging, and stops before prod. Its schedule is `47 6,8,12,18 * * *` (UTC; it fires about 30 minutes
+on staging, and stops before prod. Its schedule is `47 6,8,12,18 * * *` (UTC; it fires up to 30 minutes
 late), around the 06:00 to 07:00 UTC release time. For each release it keeps
 `~/projects/scratch/kcna26-upgrade-<RELEASE>.started`, which stops a second run, and
 `kcna26-upgrade-<RELEASE>.notes.md`, whose last line is `Status: done` or `Status: stopped`.
 
-- **It expires 30 days after it is created.** The current one was created on 2026-12-18 and ends about
-  2027-01-17. To renew it, ask Claude Code, in a session on that workstation, for a durable recurring job
+- **It expires 30 days after it is created.** The current one was created on 2026-12-26 and ends about
+  2027-01-25. To renew it, ask Claude Code, in a session on that workstation, for a durable recurring job
   with this schedule and the prompt below, then delete the old job.
-- **A stopped or interrupted run is not resumed by the watch.** Read its notes, tell Claude to resume from
-  the step they name, and end the notes with `Status: done`. Until then later releases wait too.
-- **After 3c moves the pin, the watch answers "no new release" even when that run stopped.** Check the
-  last line of the newest notes file.
+- **A stopped or interrupted run is not resumed by the watch.** It reports that run each time, and later
+  releases wait. Read its notes, tell Claude to resume from the step they name, and end the notes with
+  `Status: done`.
 
 The prompt:
 
 ```text
-Kube-agents release watch for the kcna26 demo, four checks a day around the ~06:00 UTC release time (set up 2026-11-18 at Gari's request; refreshed 2026-11-26: pins move at 3c/4b, and a stopped run blocks the next; rescheduled 2026-12-05 from hourly to 06:47, 08:47, 12:47 and 18:47 UTC). Repository: <path of this repository>
-1. From the repository's root, run `scripts/current-release.sh staging` (STAGING) and `scripts/current-release.sh prod` (PROD), then `gh release list -R gke-labs/kube-agents --limit 3` and find the newest release NEW. If NEW equals STAGING, stop and reply with one line: "no new kube-agents release for staging (latest NEW; prod on PROD)". Do nothing else.
-2. NEW is newer than STAGING. If ~/projects/scratch/kcna26-upgrade-NEW.started exists, that run already went or stopped: reply with one line saying where it stands (from the last section of ~/projects/scratch/kcna26-upgrade-NEW.notes.md) and that it waits for Gari, and stop.
-3. Find the newest other ~/projects/scratch/kcna26-upgrade-*.notes.md (by version). If its last line is not `Status: done`, an earlier run is stopped and waits for Gari: reply with one line naming that release and its stop reason, and stop without creating a marker.
+Kube-agents release watch for the kcna26 demo, four checks a day around the ~06:00 UTC release time (set up 2026-11-18 at Gari's request; refreshed 2026-12-26: a stopped run is reported first, and GitHub is read over REST). Repository: <path of this repository>
+1. Find the newest release (by version) that has a ~/projects/scratch/kcna26-upgrade-*.started marker, and read the last line of its .notes.md. If that file is missing or its last line is not `Status: done`, that run is stopped, interrupted or still going: reply with one line naming the release, where it stands (from the last section of the notes) and that it waits for Gari, and stop. Do this even when staging already runs that release, and do not resume the run.
+2. From the repository's root, run `scripts/current-release.sh staging` (STAGING) and `scripts/current-release.sh prod` (PROD), then `gh api repos/gke-labs/kube-agents/releases/latest --jq .tag_name` for the newest release NEW. If a command fails, reply with one line saying which one and why, and stop. If NEW is not newer than STAGING, stop and reply with one line: "no new kube-agents release for staging (latest NEW; prod on PROD)". Do nothing else.
+3. NEW is newer than STAGING. If ~/projects/scratch/kcna26-upgrade-NEW.started exists, that run already went: reply with one line saying where it stands (from the last section of its notes) and that it waits for Gari, and stop.
 4. Otherwise create the marker file, then upgrade by following the repository's UPGRADING.md STRICTLY and ONLY as written, from step 0 through step 3 (staging, including 3h), with RELEASE=NEW. Each install upgrades from its own release, as the doc says. Run commands from the repository's root. Do not use knowledge from outside the doc to fill gaps: when the doc is unclear, wrong, missing a value, or a command fails in a way the doc does not cover, write it down in ~/projects/scratch/kcna26-upgrade-NEW.notes.md (what step, what happened, what you had to decide) and follow any STOP the doc gives. Obey every STOP in the doc: at a STOP, write the reason in the notes file, end the file with the line `Status: stopped`, and end the run with a summary for Gari. Never start step 4 (prod): it needs Gari's explicit go-ahead.
 5. At the end of step 3, write the staging results (plan counts, verify-install output, rehearsal timings and console events, any console change) and the list of doc problems into the notes file, end it with the line `Status: done`, and reply with that summary, ending with: "Prod (step 4) waits for your go-ahead."
 ```
@@ -476,10 +475,10 @@ https://gke-labs.github.io/kube-agents/deploy/rollback/.
 - **Leftover failed pods.** The first upgrade left two failed `platform-agent-a2a-provision-*` attempts
   from while the bus restarted; the Job itself completed. Deleting the failed pods of a completed Job
   is safe.
-- **GitHub's rate limit.** The scripts' `gh` calls use GraphQL: 5,000 an hour for the whole login, which
-  other tools used up on 2026-12-21 to 12-25. It stopped rehearsals after the press and left workloads
-  broken. `rehearse.sh` now checks the budget first, which makes that less likely but cannot rule it
-  out. `tools/release_notes.py`, `reset.sh` and `preflight.sh` fail on it too: re-run them after the reset.
+- **GitHub's rate limit.** `gh pr`, `gh issue`, `gh release` and `gh repo clone` use GraphQL: 5,000 calls an
+  hour for the whole login, which other tools used up on 2026-12-21 to 12-25. It stopped rehearsals after
+  the press and left workloads broken. Since 2026-12-26 the scripts use REST (`gh api`) and plain
+  `git clone`; keep it that way in new ones. REST has an hourly budget too, so `rehearse.sh` checks it.
 - **The bus's server count.** New installs get three NATS servers (0.29 on). Until 0.34 an existing
   bus could not change its count (the operator reported `A2ABusConversionRefused`); since 0.34,
   changing `busReplicas` migrates it and keeps its data, freezing writes for a few minutes. Both
