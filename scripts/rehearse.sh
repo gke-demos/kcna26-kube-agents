@@ -21,6 +21,9 @@ readonly STAGING_HUB="kube-agents-stg"
 readonly STAGING_PORT=18085
 readonly CONSOLE_HEADER="X-Fleet-Scope: 1"
 readonly PORT_FORWARD_SETTLE_SECONDS=5
+# GraphQL calls that must be left on the gh login's hourly budget before the press.
+# Other tools share it: 2,639 left ran out four minutes into the 0.67.0 run.
+readonly MIN_GRAPHQL_REMAINING=3000
 
 target_env="${1:-}"
 target="${2:-$DEFAULT_TARGET}"
@@ -41,6 +44,19 @@ readonly MANIFEST="clusters/$cluster/namespaces/$NAMESPACE/$target.yaml"
 if kubectl --context "$hub" -n fleet-scope get deploy fleet-scope \
   -o jsonpath='{.spec.template.spec.containers[0].env[*].name}' 2>/dev/null | grep -qw SCOPE_AUTO_MERGE; then
   echo "refusing: booth mode is on for $target_env's console (scripts/console.sh booth off, with HUB_CONTEXT=$hub for staging)" >&2
+  exit 1
+fi
+
+# Running out of GraphQL calls after the press leaves the incident open. Ask GraphQL
+# itself: the REST rate_limit endpoint has shown calls left while GraphQL refused.
+budget="$(gh api graphql -f query='{rateLimit{remaining resetAt}}' \
+  --jq '.data.rateLimit | "\(.remaining) \(.resetAt)"' 2>/dev/null)" || budget=""
+remaining="${budget%% *}"
+if [[ ! "$remaining" =~ ^[0-9]+$ ]]; then
+  echo "refusing: cannot read the GitHub GraphQL budget (used up, or gh failed); nothing was pressed" >&2
+  exit 1
+elif ((remaining < MIN_GRAPHQL_REMAINING)); then
+  echo "refusing: $remaining GitHub GraphQL calls left, under $MIN_GRAPHQL_REMAINING; resets ${budget#* }; nothing was pressed" >&2
   exit 1
 fi
 

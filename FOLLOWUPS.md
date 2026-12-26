@@ -134,8 +134,9 @@ Friday are for re-runs and recording. Strike items through as they close.
       Notes: ~/projects/scratch/kcna26-upgrade-0.6{5,6,7}.0.notes.md.
 - [ ] The demo scripts (`rehearse.sh`, `reset.sh`, `preflight.sh`, `tools/release_notes.py`) call GitHub GraphQL on
       the maintainer's login, whose hourly budget other tools exhaust most days (2026-12-21 to 12-25). Move them to
-      `gh api` REST calls, or find what spends the budget.
-- [ ] UPGRADING.md 3d: a healthy condition that no upgrade row names (0.62's `ProvenancePolicy`) still stops the
+      `gh api` REST calls, or find what spends the budget. Since 2026-12-26 `rehearse.sh` refuses to press on a
+      low budget, and UPGRADING.md says how to finish a rehearsal by hand.
+- [x] UPGRADING.md 3d (done 2026-12-26): a healthy condition that no upgrade row names (0.62's `ProvenancePolicy`) still stops the
       run. Let 3d accept a condition whose status and reason the operator's own condition descriptions
       (`k8s-operator/internal/controller/condition_docs.go` at the release tag) call healthy.
 - [ ] `scripts/reset.sh` restores whatever `baseline` names when it runs. Have it refuse when `main` carries
